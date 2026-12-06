@@ -1,0 +1,52 @@
+*.class
+
+target/
+dd-plist/target/
+ios/target/
+ios17-server/target/
+java-idb/target/
+jna-wintun/target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+### IntelliJ IDEA ###
+# 保留两个影响构建正确性的配置，其余 .idea 内容（workspace.xml 等用户态/机器态文件）全部忽略：
+#   misc.xml     -> languageLevel / project SDK，决定 IDE 用哪个语言级别
+#   compiler.xml -> bytecodeTargetLevel，决定 IDE 编译出的字节码版本
+# 两者必须与根 pom 的 ${java.version} 保持一致，否则 IDE 与 Maven 会静默地产出不同版本的字节码。
+#
+# 注意：这里必须写成 `.idea/*` 而不是 `.idea`。
+# gitignore 规定“若某文件的父目录已被排除，则无法重新包含该文件”，
+# 写成 `.idea` 会使下面的 `!` 否定规则完全失效。
+.idea/*
+!.idea/misc.xml
+!.idea/compiler.xml
+*.iws
+*.iml
+*.ipr
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode/
+
+### Mac OS ###
+.DS_Store
