@@ -1,0 +1,359 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>com.xiao.ios</groupId>
+    <artifactId>java-ios</artifactId>
+    <version>1.0</version>
+    <packaging>pom</packaging>
+    <modules>
+        <module>vproxy-stack</module>
+        <module>ios</module>
+        <module>java-idb</module>
+        <module>ios17-server</module>
+        <module>jna-wintun</module>
+        <module>usbmuxd</module>
+        <module>lockdown</module>
+    </modules>
+    <properties>
+        <!-- ============================================================= -->
+        <!-- JDK / 编译目标：以后升级 Java 版本，原则上只改 java.version 一处 -->
+        <!-- ============================================================= -->
+        <java.version>25</java.version>
+        <maven.compiler.source>${java.version}</maven.compiler.source>
+        <maven.compiler.target>${java.version}</maven.compiler.target>
+        <maven.compiler.release>${java.version}</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <!-- ================= Maven 插件版本 ================= -->
+        <maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
+        <maven-surefire-plugin.version>3.6.1</maven-surefire-plugin.version>
+        <maven-jar-plugin.version>3.5.1</maven-jar-plugin.version>
+        <maven-resources-plugin.version>3.5.0</maven-resources-plugin.version>
+        <maven-assembly-plugin.version>3.7.1</maven-assembly-plugin.version>
+        <maven-antrun-plugin.version>3.1.0</maven-antrun-plugin.version>
+        <maven-javadoc-plugin.version>3.12.0</maven-javadoc-plugin.version>
+        <build-helper-maven-plugin.version>3.8.0</build-helper-maven-plugin.version>
+        <jacoco-maven-plugin.version>0.8.16</jacoco-maven-plugin.version>
+
+        <!-- ================= 依赖版本 ================= -->
+        <slf4j.version>2.0.17</slf4j.version>
+        <logback.version>1.5.18</logback.version>
+        <gson.version>2.13.1</gson.version>
+        <dd-plist.version>1.31</dd-plist.version>
+        <guava.version>33.5.0-jre</guava.version>
+        <commons-io.version>2.18.0</commons-io.version>
+        <commons-codec.version>1.18.0</commons-codec.version>
+        <commons-lang.version>2.6</commons-lang.version>
+        <commons-lang3.version>3.8.1</commons-lang3.version>
+        <netty.version>4.1.141.Final</netty.version>
+        <httpclient5.version>5.4.3</httpclient5.version>
+        <jna.version>5.17.0</jna.version>
+        <bouncycastle.version>1.81</bouncycastle.version>
+        <kotlin.version>2.3.21</kotlin.version>
+        <testng.version>7.11.0</testng.version>
+        <mockito.version>5.24.0</mockito.version>
+        <osgi-core.version>6.0.0</osgi-core.version>
+
+        <incubator.version>0.0.52.Final</incubator.version>
+        <javatuples.version>1.2</javatuples.version>
+        <usb4java.version>1.3.0</usb4java.version>
+        <!-- 本地安装的构件（~/.m2），版本号就是 SNAPSHOT-1.0，勿改 -->
+        <javastruct.version>SNAPSHOT-1.0</javastruct.version>
+        <jmdns.version>3.6.1</jmdns.version>
+        <caesar.version>0.8.0</caesar.version>
+        <srp6-variables.version>1.2.0</srp6-variables.version>
+        <pcap4j.version>1.8.2</pcap4j.version>
+
+        <skipTests>true</skipTests>
+
+        <!-- surefire 的 JVM 参数。默认为空，启用 jacoco profile 时由
+             prepare-agent 覆写为 -javaagent 串（覆盖空值不会丢东西）。
+             surefire 侧用 @{argLine} 做晚期替换，两种情况都能正确解析。 -->
+        <argLine></argLine>
+
+        <!-- JEP 472（Java 24 起）：本项目 4 处依赖 JNI（junixsocket / usb4java /
+             JNA ×2），未声明原生访问会告警，未来版本将直接报 IllegalCallerException。
+             注意：该参数只能通过命令行传，无法写进 jar 的 MANIFEST。 -->
+        <nativeAccessArg>--enable-native-access=ALL-UNNAMED</nativeAccessArg>
+    </properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.googlecode.plist</groupId>
+                <artifactId>dd-plist</artifactId>
+                <version>${dd-plist.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+
+    <build>
+        <!-- 统一管理插件版本，子模块只声明 groupId/artifactId + 自己的 configuration -->
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-compiler-plugin</artifactId>
+                    <version>${maven-compiler-plugin.version}</version>
+                    <configuration>
+                        <release>${maven.compiler.release}</release>
+                        <debug>true</debug>
+                        <debuglevel>lines,vars,source</debuglevel>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                    <configuration>
+                        <skipTests>${skipTests}</skipTests>
+                        <argLine>@{argLine} ${nativeAccessArg}</argLine>
+                        <excludes>
+                            <exclude>**/*ITCase.java</exclude>
+                        </excludes>
+                    </configuration>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-jar-plugin</artifactId>
+                    <version>${maven-jar-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-resources-plugin</artifactId>
+                    <version>${maven-resources-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-assembly-plugin</artifactId>
+                    <version>${maven-assembly-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-antrun-plugin</artifactId>
+                    <version>${maven-antrun-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-javadoc-plugin</artifactId>
+                    <version>${maven-javadoc-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>build-helper-maven-plugin</artifactId>
+                    <version>${build-helper-maven-plugin.version}</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>${jacoco-maven-plugin.version}</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+            </plugin>
+        </plugins>
+    </build>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-api</artifactId>
+            <version>${slf4j.version}</version>
+        </dependency>
+    </dependencies>
+
+<!--    <dependencies>-->
+<!--        <dependency>-->
+<!--            <groupId>org.apache.httpcomponents.client5</groupId>-->
+<!--            <artifactId>httpclient5</artifactId>-->
+<!--            <version>5.3.1</version>-->
+<!--        </dependency>-->
+
+<!--        <dependency>-->
+<!--            <groupId>org.jmdns</groupId>-->
+<!--            <artifactId>jmdns</artifactId>-->
+<!--            <version>${jmdns.version}</version>-->
+<!--        </dependency>-->
+<!--        <dependency>-->
+<!--            <groupId>io.netty</groupId>-->
+<!--            <artifactId>netty-all</artifactId>-->
+<!--            <version>4.1.118.Final</version>-->
+<!--        </dependency>-->
+<!--        <dependency>-->
+<!--            <groupId>com.github.glusk</groupId>-->
+<!--            <artifactId>caesar</artifactId>-->
+<!--            <version>${caesar.version}</version>-->
+<!--        </dependency>-->
+<!--        <dependency>-->
+<!--            <groupId>com.github.glusk</groupId>-->
+<!--            <artifactId>srp6-variables</artifactId>-->
+<!--            <version>${srp6-variables.version}</version>-->
+<!--        </dependency>-->
+<!--        <dependency>-->
+<!--            <groupId>com.googlecode.json-simple</groupId>-->
+<!--            <artifactId>json-simple</artifactId>-->
+<!--            <version>1.1.1</version>-->
+<!--            <exclusions>-->
+<!--                <exclusion>-->
+<!--                    <groupId>junit</groupId>-->
+<!--                    <artifactId>junit</artifactId>-->
+<!--                </exclusion>-->
+<!--            </exclusions>-->
+<!--        </dependency>-->
+<!--        <dependency>-->
+<!--            <groupId>com.kohlschutter.junixsocket</groupId>-->
+<!--            <artifactId>junixsocket-core</artifactId>-->
+<!--            <type>pom</type>-->
+<!--            <version>2.9.1</version>-->
+<!--        </dependency>-->
+
+<!--        <dependency>-->
+<!--            <groupId>org.javatuples</groupId>-->
+<!--            <artifactId>javatuples</artifactId>-->
+<!--            <version>${javatuples.version}</version>-->
+<!--        </dependency>-->
+
+<!--        <dependency>-->
+<!--            <groupId>org.bouncycastle</groupId>-->
+<!--            <artifactId>bcpkix-jdk18on</artifactId>-->
+<!--            <version>1.79</version>-->
+<!--        </dependency>-->
+
+<!--        <dependency>-->
+<!--            <groupId>org.bouncycastle</groupId>-->
+<!--            <artifactId>bcprov-jdk18on</artifactId>-->
+<!--            <version>1.79</version>-->
+<!--        </dependency>-->
+
+<!--        <dependency>-->
+<!--            <groupId>org.bouncycastle</groupId>-->
+<!--            <artifactId>bctls-jdk18on</artifactId>-->
+<!--            <version>1.79</version>-->
+<!--        </dependency>-->
+
+<!--        <dependency>-->
+<!--            <groupId>org.bouncycastle</groupId>-->
+<!--            <artifactId>bcutil-jdk18on</artifactId>-->
+<!--            <version>1.79</version>-->
+<!--        </dependency>-->
+
+<!--        <dependency>-->
+<!--            <groupId>org.slf4j</groupId>-->
+<!--            <artifactId>slf4j-api</artifactId>-->
+<!--            <version>2.0.16</version>-->
+
+<!--        </dependency>-->
+<!--        <dependency>-->
+<!--            <groupId>ch.qos.logback</groupId>-->
+<!--            <artifactId>logback-classic</artifactId>-->
+<!--            <version>1.5.16</version>-->
+
+<!--        </dependency>-->
+
+<!--        <dependency>-->
+<!--            <groupId>org.usb4java</groupId>-->
+<!--            <artifactId>usb4java</artifactId>-->
+<!--            <version>${usb4java.version}</version>-->
+<!--        </dependency>-->
+<!--        <dependency>-->
+<!--            <groupId>org.usb4java</groupId>-->
+<!--            <artifactId>usb4java-javax</artifactId>-->
+<!--            <version>${usb4java.version}</version>-->
+<!--        </dependency>-->
+
+<!--        <dependency>-->
+<!--            <groupId>commons-io</groupId>-->
+<!--            <artifactId>commons-io</artifactId>-->
+<!--            <version>2.15.1</version>-->
+
+<!--        </dependency>-->
+<!--        <dependency>-->
+<!--            <groupId>commons-codec</groupId>-->
+<!--            <artifactId>commons-codec</artifactId>-->
+<!--            <version>1.17.2</version>-->
+
+<!--        </dependency>-->
+<!--        <dependency>-->
+<!--            <groupId>commons-lang</groupId>-->
+<!--            <artifactId>commons-lang</artifactId>-->
+<!--            <version>2.6</version>-->
+
+<!--        </dependency>-->
+
+<!--        &lt;!&ndash; https://mvnrepository.com/artifact/com.google.code.gson/gson &ndash;&gt;-->
+<!--        <dependency>-->
+<!--            <groupId>com.google.code.gson</groupId>-->
+<!--            <artifactId>gson</artifactId>-->
+<!--            <version>2.11.0</version>-->
+
+<!--        </dependency>-->
+
+<!--        <dependency>-->
+<!--            <groupId>com.github.dubrousky</groupId>-->
+<!--            <artifactId>javastruct</artifactId>-->
+<!--            <version>${javastruct.version}</version>-->
+<!--        </dependency>-->
+
+<!--        <dependency>-->
+<!--            <groupId>org.javolution</groupId>-->
+<!--            <artifactId>javolution-core-java</artifactId>-->
+<!--            <version>${javolution-core-java.version}</version>-->
+<!--        </dependency>-->
+
+<!--	&lt;!&ndash; Compile only &ndash;&gt;-->
+<!--        <dependency>-->
+<!--            <groupId>org.jetbrains</groupId>-->
+<!--            <artifactId>annotations</artifactId>-->
+<!--            <scope>compile</scope>-->
+<!--            <version>24.1.0</version>-->
+<!--        </dependency>-->
+<!--        <dependency>-->
+<!--            <groupId>com.google.guava</groupId>-->
+<!--            <artifactId>guava</artifactId>-->
+<!--            <version>33.0.0-jre</version>-->
+
+<!--        </dependency>-->
+<!--    </dependencies>-->
+
+    <profiles>
+        <profile>
+            <id>jacoco</id>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.jacoco</groupId>
+                        <artifactId>jacoco-maven-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>prepare-agent</id>
+                                <goals>
+                                    <goal>prepare-agent</goal>
+                                </goals>
+                            </execution>
+                            <execution>
+                                <id>report</id>
+                                <goals>
+                                    <goal>report</goal>
+                                </goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+
+    </profiles>
+
+</project>

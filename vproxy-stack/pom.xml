@@ -1,0 +1,320 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent>
+        <groupId>com.xiao.ios</groupId>
+        <artifactId>java-ios</artifactId>
+        <version>1.0</version>
+    </parent>
+    <artifactId>vproxy-stack</artifactId>
+    <properties>
+        <vproxy.commit>8da98817d8e4f0ca5be08a4193e35abb8cfabe7c</vproxy.commit>
+        <vproxy.sha256>7b8b74a13fa756c513d7cac76b605e84f908faa0af9412b72f452b3413bdff17</vproxy.sha256>
+        <vproxy.source>${project.build.directory}/upstream/vproxy-${vproxy.commit}</vproxy.source>
+        <msquic.commit>863726b10a1d016e9a484cab47c51958f31cdae9</msquic.commit>
+        <msquic.sha256>8056e9aa08dfa497f2a57963f34f7a7bbc7d4566996b61de3cc07631f0c88900</msquic.sha256>
+        <msquic.source>${project.build.directory}/upstream/msquic-java-${msquic.commit}</msquic.source>
+        <vpxdp.commit>1cac450e624ac2e1776bfcfb4e8eb61c62ce9d4f</vpxdp.commit>
+        <vpxdp.sha256>9e06dfab1addbab82dda3faca60e379f798119d59b75db71c630972bd6fed7ee</vpxdp.sha256>
+        <vpxdp.source>${project.build.directory}/upstream/vpxdp-${vpxdp.commit}</vpxdp.source>
+        <pni.version>22.0.0.20</pni.version>
+        <maven.compiler.release/>
+    </properties>
+    <dependencies>
+        <dependency>
+            <groupId>io.vproxy</groupId>
+            <artifactId>pni-api-jdk22</artifactId>
+            <version>${pni.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.vproxy</groupId>
+            <artifactId>pni-api-graal-jdk22</artifactId>
+            <version>${pni.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>io.vproxy</groupId>
+            <artifactId>graal-sdk-mock-nativeimage</artifactId>
+            <version>1.2.2</version>
+            <scope>provided</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.vproxy</groupId>
+            <artifactId>graal-sdk-mock-runtime</artifactId>
+            <version>1.2.2</version>
+            <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>io.vproxy</groupId>
+            <artifactId>vjson</artifactId>
+            <version>1.5.5-jdk9</version>
+            <exclusions>
+                <exclusion><groupId>io.vproxy</groupId><artifactId>kotlin-stdlib-lite</artifactId></exclusion>
+            </exclusions>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains.kotlin</groupId>
+            <artifactId>kotlin-stdlib</artifactId>
+            <version>${kotlin.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.jetbrains.kotlinx</groupId>
+            <artifactId>kotlinx-coroutines-core-jvm</artifactId>
+            <version>1.8.1</version>
+        </dependency>
+        <dependency>
+            <groupId>org.testng</groupId>
+            <artifactId>testng</artifactId>
+            <version>${testng.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+    <build>
+        <sourceDirectory>${project.build.directory}/generated-sources/vproxy</sourceDirectory>
+        <resources>
+            <resource>
+                <directory>${project.build.directory}/licenses</directory>
+                <targetPath>META-INF/licenses</targetPath>
+            </resource>
+        </resources>
+        <plugins>
+            <plugin>
+                <artifactId>maven-antrun-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>verified-upstream-core</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>run</goal></goals>
+                        <configuration>
+                            <target>
+                                <mkdir dir="${project.build.directory}"/>
+                                <get src="https://codeload.github.com/wkgcass/vproxy/zip/${vproxy.commit}"
+                                     dest="${project.build.directory}/vproxy-${vproxy.commit}.zip" skipexisting="true"/>
+                                <checksum file="${project.build.directory}/vproxy-${vproxy.commit}.zip"
+                                          algorithm="SHA-256" property="upstream.sha256"/>
+                                <fail message="vproxy source checksum mismatch">
+                                    <condition><not><equals arg1="${upstream.sha256}" arg2="${vproxy.sha256}"/></not></condition>
+                                </fail>
+                                <get src="https://codeload.github.com/wkgcass/msquic-java/zip/${msquic.commit}"
+                                     dest="${project.build.directory}/msquic-${msquic.commit}.zip" skipexisting="true"/>
+                                <checksum file="${project.build.directory}/msquic-${msquic.commit}.zip"
+                                          algorithm="SHA-256" property="msquic.actual.sha256"/>
+                                <fail message="msquic Java source checksum mismatch">
+                                    <condition><not><equals arg1="${msquic.actual.sha256}" arg2="${msquic.sha256}"/></not></condition>
+                                </fail>
+                                <get src="https://codeload.github.com/vproxy-tools/vpxdp/zip/${vpxdp.commit}"
+                                     dest="${project.build.directory}/vpxdp-${vpxdp.commit}.zip" skipexisting="true"/>
+                                <checksum file="${project.build.directory}/vpxdp-${vpxdp.commit}.zip"
+                                          algorithm="SHA-256" property="vpxdp.actual.sha256"/>
+                                <fail message="vpxdp Java source checksum mismatch">
+                                    <condition><not><equals arg1="${vpxdp.actual.sha256}" arg2="${vpxdp.sha256}"/></not></condition>
+                                </fail>
+                                <unzip src="${project.build.directory}/vproxy-${vproxy.commit}.zip"
+                                       dest="${project.build.directory}/upstream">
+                                    <patternset>
+                                        <include name="vproxy-${vproxy.commit}/dep/src/main/java/**"/>
+                                        <include name="vproxy-${vproxy.commit}/base/src/main/java/**"/>
+                                        <include name="vproxy-${vproxy.commit}/base/src/main/generated/**"/>
+                                        <include name="vproxy-${vproxy.commit}/core/src/main/java/**"/>
+                                        <include name="vproxy-${vproxy.commit}/LICENSE"/>
+                                        <exclude name="**/module-info.java"/>
+                                        <exclude name="**/*Keep.kt"/>
+                                    </patternset>
+                                </unzip>
+                                <unzip src="${project.build.directory}/msquic-${msquic.commit}.zip"
+                                       dest="${project.build.directory}/upstream"/>
+                                <unzip src="${project.build.directory}/vpxdp-${vpxdp.commit}.zip"
+                                       dest="${project.build.directory}/upstream"/>
+                                <copy todir="${project.build.sourceDirectory}" overwrite="true">
+                                    <fileset dir="${vproxy.source}/dep/src/main/java" excludes="module-info.java"/>
+                                    <fileset dir="${vproxy.source}/base/src/main/java" excludes="module-info.java"/>
+                                    <fileset dir="${vproxy.source}/base/src/main/generated" excludes="module-info.java"/>
+                                    <fileset dir="${vproxy.source}/core/src/main/java" excludes="module-info.java"/>
+                                    <fileset dir="${msquic.source}/core/src/main/java" excludes="module-info.java"/>
+                                    <fileset dir="${msquic.source}/core/src/main/generated" excludes="module-info.java"/>
+                                    <fileset dir="${vpxdp.source}/vpxdp-java/core/src/main/java" excludes="module-info.java"/>
+                                    <fileset dir="${vpxdp.source}/vpxdp-java/core/src/main/generated" excludes="module-info.java"/>
+                                </copy>
+                                <!-- Preserve Socket's unlimited idle timeout while retaining connect deadlines. -->
+                                <replace file="${project.build.sourceDirectory}/io/vproxy/base/connection/NetEventLoop.java" failOnNoReplacements="true">
+                                    <replacefilter>
+                                        <replacetoken>final int timeout = conn.isConnected() ? conn.timeout : conn.connectTimeout;</replacetoken>
+                                        <replacevalue>final int timeout = conn.isConnected() ? conn.timeout : conn.connectTimeout;
+        if (timeout &lt;= 0) {
+            conn.closeTimeout = null;
+            return;
+        }</replacevalue>
+                                    </replacefilter>
+                                    <replacefilter>
+                                        <replacetoken>if (delta &gt; timeout) {</replacetoken>
+                                        <replacevalue>final int currentTimeout = conn.isConnected() ? conn.timeout : conn.connectTimeout;
+            if (currentTimeout &lt;= 0) {
+                conn.closeTimeout = null;
+                return;
+            }
+            if (delta &gt; currentTimeout) {</replacevalue>
+                                    </replacefilter>
+                                    <replacefilter>
+                                        <replacetoken>// both directions closed.
+                    // close the connection
+                    cctx.connection.close();</replacetoken>
+                                        <replacevalue>// both directions closed.
+                    // Preserve buffered virtual TCP data until the stream consumer drains it.
+                    if (cctx.connection.channel instanceof VirtualFD) {
+                        cctx.connection.closeKeepBuffers();
+                    } else {
+                        cctx.connection.close();
+                    }</replacevalue>
+                                    </replacefilter>
+                                </replace>
+                                <replace file="${project.build.sourceDirectory}/io/vproxy/base/connection/Connection.java" failOnNoReplacements="true">
+                                    <replacefilter>
+                                        <replacetoken>if (remoteClosed) {
+            // close the connection if necessary</replacetoken>
+                                        <replacevalue>if (remoteClosed) {
+            try {
+                channel.shutdownOutput();
+            } catch (IOException error) {
+                if (_cctx != null) {
+                    NetEventLoopUtils.callExceptionEvent(_cctx, error);
+                } else {
+                    Logger.error(io.vproxy.base.util.LogType.SYS_ERROR, "TCP half-close failed", error);
+                }
+                return;
+            }
+            // close the connection if necessary</replacevalue>
+                                    </replacefilter>
+                                </replace>
+                                <replace file="${project.build.sourceDirectory}/io/vproxy/vswitch/stack/fd/VSwitchSocketFD.java"
+                                         failOnNoReplacements="true"
+                                         token="if (entry.receivingQueue.hasMoreDataToRead()) {"
+                                         value="if (entry.receivingQueue.hasMoreDataToRead() || entry.getState().remoteClosed) {"/>
+                                <replace file="${project.build.sourceDirectory}/io/vproxy/vswitch/stack/fd/VSwitchSocketFD.java" failOnNoReplacements="true">
+                                    <replacefilter>
+                                        <replacetoken>} else if (entry.getState() == TcpState.CLOSE_WAIT) {
+            entry.setState(TcpState.CLOSING);</replacetoken>
+                                        <replacevalue>} else if (entry.getState() == TcpState.CLOSE_WAIT) {
+            entry.setState(TcpState.LAST_ACK);</replacevalue>
+                                    </replacefilter>
+                                    <replacefilter>
+                                        <replacetoken>if (entry.sendingQueue.hasMoreData()) {</replacetoken>
+                                        <replacevalue>if (fin &amp;&amp; entry.getState() != TcpState.CLOSED) {
+            ctx.tcpStack.tcpStartRetransmission(ctx.network, entry);
+            return;
+        }
+        if (entry.sendingQueue.hasMoreData()) {</replacevalue>
+                                    </replacefilter>
+                                </replace>
+                                <!-- The pinned stack otherwise drops response data after a local TCP half-close. -->
+                                <replace file="${project.build.sourceDirectory}/io/vproxy/vswitch/node/TcpStack.java" failOnNoReplacements="true">
+                                    <replacefilter>
+                                        <replacetoken>private HandleResult handleTcpFinWait1(PacketBuffer pkb) {
+        assert Logger.lowLevelDebug("handleTcpFinWait1");
+        if (handleTcpGeneralReturnFalse(pkb)) {
+            return _returndrop(pkb);
+        }</replacetoken>
+                                        <replacevalue>private HandleResult handleTcpFinWait1(PacketBuffer pkb) {
+        assert Logger.lowLevelDebug("handleTcpFinWait1");
+        if (handleTcpGeneralReturnFalse(pkb)) {
+            return _returndrop(pkb);
+        }
+        TcpHalfCloseInput.accept(this, pkb);</replacevalue>
+                                    </replacefilter>
+                                    <replacefilter>
+                                        <replacetoken>private HandleResult handleTcpFinWait2(PacketBuffer pkb) {
+        assert Logger.lowLevelDebug("handleTcpFinWait2");
+        if (handleTcpGeneralReturnFalse(pkb)) {
+            return _returndrop(pkb);
+        }</replacetoken>
+                                        <replacevalue>private HandleResult handleTcpFinWait2(PacketBuffer pkb) {
+        assert Logger.lowLevelDebug("handleTcpFinWait2");
+        if (handleTcpGeneralReturnFalse(pkb)) {
+            return _returndrop(pkb);
+        }
+        TcpHalfCloseInput.accept(this, pkb);</replacevalue>
+                                    </replacefilter>
+                                </replace>
+                                <!-- Only unexpected selector removal is an error, not an owned switch shutdown. -->
+                                <replace file="${project.build.sourceDirectory}/io/vproxy/vswitch/Switch.java" failOnNoReplacements="true">
+                                    <replacefilter>
+                                        <replacetoken>public synchronized void destroy() {
+        wantStart = false;
+        releaseSock();
+        stop();
+    }</replacetoken>
+                                        <replacevalue>public synchronized boolean isStarted() {
+        return started;
+    }
+
+    public synchronized void destroy() {
+        wantStart = false;
+        stop();
+        releaseSock();
+    }</replacevalue>
+                                    </replacefilter>
+                                </replace>
+                                <replace file="${project.build.sourceDirectory}/io/vproxy/vswitch/iface/DatagramInputHandler.java" failOnNoReplacements="true">
+                                    <replacefilter>
+                                        <replacetoken>public void removed(HandlerContext&lt;DatagramFD&gt; ctx) {
+        Logger.error</replacetoken>
+                                        <replacevalue>public void removed(HandlerContext&lt;DatagramFD&gt; ctx) {
+        if (!swCtx.sw.isStarted()) {
+            return;
+        }
+        Logger.error</replacevalue>
+                                    </replacefilter>
+                                </replace>
+                                <copy file="${vproxy.source}/LICENSE"
+                                      tofile="${project.build.directory}/licenses/vproxy-LICENSE.txt"/>
+                                <copy file="${msquic.source}/LICENSE"
+                                      tofile="${project.build.directory}/licenses/msquic-java-LICENSE.txt"/>
+                                <copy file="${vpxdp.source}/LICENSE"
+                                      tofile="${project.build.directory}/licenses/vpxdp-LICENSE.txt"/>
+                            </target>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <excludes><exclude>module-info.java</exclude></excludes>
+                    <compilerArgs>
+                        <arg>--add-exports=java.base/jdk.internal.misc=ALL-UNNAMED</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.jetbrains.kotlin</groupId>
+                <artifactId>kotlin-maven-plugin</artifactId>
+                <version>${kotlin.version}</version>
+                <executions>
+                    <execution>
+                        <id>upstream-kotlin</id>
+                        <phase>process-sources</phase>
+                        <goals><goal>compile</goal></goals>
+                    </execution>
+                </executions>
+                <configuration>
+                    <jvmTarget>${java.version}</jvmTarget>
+                    <sourceDirs><sourceDir>${project.build.sourceDirectory}</sourceDir></sourceDirs>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>build-helper-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>adapter-source</id>
+                        <phase>generate-sources</phase>
+                        <goals><goal>add-source</goal></goals>
+                        <configuration>
+                            <sources><source>${project.basedir}/src/main/java</source></sources>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
