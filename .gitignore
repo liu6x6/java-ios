@@ -1,5 +1,9 @@
 *.class
 
+# Local device pairing credentials and provisioning profiles
+**/src/test/resources/record/
+*.mobileprovision
+
 target/
 dd-plist/target/
 ios/target/
